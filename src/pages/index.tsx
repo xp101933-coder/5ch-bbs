@@ -1,78 +1,178 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+import { useState, useEffect } from "react";
+import Head from "next/head";
+import Header from "@/components/Header";
+import ThreadItem from "@/components/ThreadItem";
+import CreateThreadDialog from "@/components/CreateThreadDialog";
+import { motion } from "framer-motion";
+import { Input } from "@/components/ui/input";
+import {
+  Search,
+  Newspaper,
+  Flame,
+  Sparkles,
+  Radio,
+  Clock,
+  FolderTree,
+  Plus,
+  ImageIcon,
+} from "lucide-react";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+interface Thread {
+  id: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  postCount: number;
+  lastPostAt: string;
+}
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const NAV_ITEMS = [
+  { icon: Newspaper, label: "ニュース" },
+  { icon: Flame, label: "人気" },
+  { icon: Sparkles, label: "新着" },
+  { icon: Radio, label: "実況" },
+  { icon: Clock, label: "閲覧履歴" },
+  { icon: FolderTree, label: "板一覧" },
+];
 
 export default function Home() {
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const fetchThreads = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/threads");
+      const data = await res.json();
+      setThreads(data);
+    } catch (err) {
+      console.error("Failed to fetch threads:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchThreads();
+  }, []);
+
+  const filteredThreads = searchQuery
+    ? threads.filter((t) =>
+      t.title.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    : threads;
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <>
+      <Head>
+        <title>5ch掲示板 - 匿名テキスト掲示板</title>
+        <meta
+          name="description"
+          content="誰でも匿名で書き込めるテキストベースの掲示板"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+      </Head>
+      <div className="app-mobile">
+        <Header />
+
+        {/* Search Bar */}
+        <div className="search-bar-container">
+          <div className="search-bar-inner">
+            <Search size={16} className="search-bar-icon" />
+            <Input
+              type="text"
+              placeholder="話題を検索"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="search-bar-input"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
         </div>
-      </main>
-    </div>
+
+        {/* Navigation Grid */}
+        <div className="nav-grid">
+          {NAV_ITEMS.map((item, i) => (
+            <button key={i} className="nav-grid-item">
+              <item.icon size={22} className="nav-grid-icon" />
+              <span className="nav-grid-label">{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Banner Image */}
+        <div className="banner-area">
+          <img
+            src="/banner.png"
+            alt="掲示板バナーイラスト"
+            className="banner-image"
+          />
+        </div>
+
+        {/* Thread List */}
+        <main className="thread-section">
+          <div className="thread-section-header">
+            <h2 className="thread-section-title">スレッド一覧</h2>
+            <span className="thread-section-count">
+              {filteredThreads.length}件
+            </span>
+          </div>
+
+          {loading ? (
+            <motion.div
+              className="loading-container"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <div className="loading-spinner" />
+              <p>読み込み中...</p>
+            </motion.div>
+          ) : filteredThreads.length === 0 ? (
+            <motion.div
+              className="empty-state-mobile"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <p className="empty-state-text">
+                {searchQuery
+                  ? "検索結果がありません"
+                  : "まだスレッドがありません"}
+              </p>
+              <p className="empty-state-sub">
+                {searchQuery
+                  ? "キーワードを変えてお試しください"
+                  : "右下の＋ボタンからスレッドを立ててみましょう！"}
+              </p>
+            </motion.div>
+          ) : (
+            <div className="thread-flat-list">
+              {filteredThreads.map((thread, index) => (
+                <ThreadItem
+                  key={thread.id}
+                  id={thread.id}
+                  title={thread.title}
+                  postCount={thread.postCount}
+                  lastPostAt={thread.lastPostAt}
+                  index={index}
+                />
+              ))}
+            </div>
+          )}
+        </main>
+
+        {/* Floating Action Button */}
+        <CreateThreadDialog onCreated={fetchThreads}>
+          <motion.button
+            className="fab"
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.5, type: "spring", stiffness: 200 }}
+          >
+            <Plus size={28} strokeWidth={2.5} />
+          </motion.button>
+        </CreateThreadDialog>
+      </div>
+    </>
   );
 }
